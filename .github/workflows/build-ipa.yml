@@ -1,0 +1,45 @@
+name: Build iOS IPA (iPhone 6 / iOS 12+)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build MonoClock.app (unsigned, arm64, iOS 12.0+)
+        run: |
+          xcodebuild \
+            -project MonoClock.xcodeproj \
+            -scheme MonoClock \
+            -configuration Release \
+            -sdk iphoneos \
+            -arch arm64 \
+            -derivedDataPath build \
+            IPHONEOS_DEPLOYMENT_TARGET=12.0 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned MonoClock.ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/MonoClock.app Payload/MonoClock.app
+          zip -r MonoClock.ipa Payload
+
+      - name: Upload MonoClock.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MonoClock-iPhone6-IPA
+          path: MonoClock.ipa
+          retention-days: 30
